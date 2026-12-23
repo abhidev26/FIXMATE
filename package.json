@@ -1,0 +1,22 @@
+
+{
+  "name": "fixmate",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FIXMATE - Home Repair Services Marketplace",
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "scripts": {
+    "dev": "concurrently -n WEB,API -c cyan,green \"npm run dev --workspace @fixmate/web\" \"npm run dev --workspace @fixmate/api\"",
+    "dev:web": "npm run dev --workspace @fixmate/web",
+    "dev:api": "npm run dev --workspace @fixmate/api",
+    "build": "npm run build --workspace @fixmate/web && npm run build --workspace @fixmate/api",
+    "build:web": "npm run build --workspace @fixmate/web",
+    "build:api": "npm run build --workspace @fixmate/api"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
