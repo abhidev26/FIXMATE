@@ -1,15 +1,16 @@
+
 {
-  "name": "api",
+  "name": "@fixmate/api",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "FIXMATE backend API",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
@@ -34,7 +35,6 @@
     "@types/morgan": "^1.9.10",
     "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
-    "concurrently": "^10.1.0",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   }
