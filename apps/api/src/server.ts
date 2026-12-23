@@ -5,6 +5,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
+import { connectDatabase } from "./config/database.js";
 
 const app = express();
 
@@ -38,15 +39,27 @@ app.get("/api/v1/health", (_req, res) => {
     message: "FIXMATE API is running successfully",
     service: "fixmate-api",
     status: "healthy",
+    database: "check server logs",
     timestamp: new Date().toISOString()
   });
 });
 
-app.listen(PORT, () => {
-  console.log("-------------------------------------");
-  console.log("       FIXMATE BACKEND SERVER");
-  console.log("-------------------------------------");
-  console.log(`Server: http://localhost:${PORT}`);
-  console.log(`Health: http://localhost:${PORT}/api/v1/health`);
-  console.log("-------------------------------------");
-});
+const startServer = async (): Promise<void> => {
+  try {
+    await connectDatabase();
+
+    app.listen(PORT, () => {
+      console.log("-------------------------------------");
+      console.log("       FIXMATE BACKEND SERVER");
+      console.log("-------------------------------------");
+      console.log(`Server: http://localhost:${PORT}`);
+      console.log(`Health: http://localhost:${PORT}/api/v1/health`);
+      console.log("-------------------------------------");
+    });
+  } catch (error) {
+    console.error("Unable to start FIXMATE API:", error);
+    process.exit(1);
+  }
+};
+
+void startServer();
