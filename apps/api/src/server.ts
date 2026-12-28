@@ -6,6 +6,8 @@ import helmet from "helmet";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import { connectDatabase } from "./config/database.js";
+import { errorHandler } from "./middleware/error.middleware.js";
+import { notFoundHandler } from "./middleware/not-found.middleware.js";
 
 const app = express();
 
@@ -63,3 +65,5 @@ const startServer = async (): Promise<void> => {
 };
 
 void startServer();
+app.use(notFoundHandler);
+app.use(errorHandler);
