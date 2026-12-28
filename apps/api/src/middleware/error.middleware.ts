@@ -1,5 +1,6 @@
 
 import type { ErrorRequestHandler } from "express";
+import { ApiError } from "../utils/api-error.js";
 
 export const errorHandler: ErrorRequestHandler = (
   error,
@@ -7,23 +8,26 @@ export const errorHandler: ErrorRequestHandler = (
   res,
   _next
 ) => {
-  const statusCode =
-    typeof error?.statusCode === "number"
-      ? error.statusCode
-      : 500;
+  const isApiError = error instanceof ApiError;
 
-  const message =
-    error instanceof Error
-      ? error.message
-      : "Internal server error";
+  const statusCode = isApiError
+    ? error.statusCode
+    : 500;
 
-  if (statusCode >= 500) {
+  const message = isApiError
+    ? error.message
+    : "Internal server error";
+
+  if (!isApiError || statusCode >= 500) {
     console.error("FIXMATE SERVER ERROR:", error);
   }
 
   res.status(statusCode).json({
     success: false,
     message,
+    ...(isApiError && error.errors !== undefined
+      ? { errors: error.errors }
+      : {}),
     ...(process.env.NODE_ENV === "development" && {
       stack: error instanceof Error ? error.stack : undefined,
     }),
