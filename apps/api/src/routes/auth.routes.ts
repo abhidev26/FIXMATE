@@ -1,6 +1,18 @@
 ﻿
 import { Router } from "express";
 
+import {
+  register,
+  login,
+} from "../controllers/auth.controller.js";
+
+import { validate } from "../middleware/validate.middleware.js";
+
+import {
+  registerSchema,
+  loginSchema,
+} from "../schemas/auth.schema.js";
+
 const router = Router();
 
 router.get("/", (_req, res) => {
@@ -10,5 +22,19 @@ router.get("/", (_req, res) => {
     message: "Authentication routes are ready",
   });
 });
+
+// Customer registration
+router.post(
+  "/register",
+  validate(registerSchema),
+  register
+);
+
+// Customer login
+router.post(
+  "/login",
+  validate(loginSchema),
+  login
+);
 
 export default router;

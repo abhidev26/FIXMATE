@@ -1,27 +1,20 @@
 
 import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI;
-
 export const connectDatabase = async (): Promise<void> => {
-  if (!MONGODB_URI) {
+  const mongoUri = process.env.MONGODB_URI;
+
+  if (!mongoUri) {
     throw new Error("MONGODB_URI is missing from environment variables.");
   }
 
   try {
-    await mongoose.connect(MONGODB_URI);
+    await mongoose.connect(mongoUri);
 
-    console.log("=====================================");
-    console.log("FIXMATE DATABASE CONNECTED");
+    console.log("MongoDB connected successfully");
     console.log(`Database: ${mongoose.connection.name}`);
-    console.log("=====================================");
   } catch (error) {
-    console.error("FIXMATE DATABASE CONNECTION FAILED:", error);
+    console.error("MongoDB connection failed:", error);
     throw error;
   }
-};
-
-export const disconnectDatabase = async (): Promise<void> => {
-  await mongoose.disconnect();
-  console.log("FIXMATE DATABASE DISCONNECTED");
 };

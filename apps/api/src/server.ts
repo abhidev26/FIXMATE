@@ -1,5 +1,5 @@
 
-import "dotenv/config";
+import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -10,6 +10,10 @@ import { connectDatabase } from "./config/database.js";
 import apiRoutes from "./routes/index.js";
 import { errorHandler } from "./middleware/error.middleware.js";
 import { notFoundHandler } from "./middleware/not-found.middleware.js";
+
+dotenv.config({
+  path: new URL("../.env", import.meta.url),
+});
 
 const app = express();
 
