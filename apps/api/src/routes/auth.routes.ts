@@ -4,9 +4,11 @@ import { Router } from "express";
 import {
   register,
   login,
+  getMe,
 } from "../controllers/auth.controller.js";
 
 import { validate } from "../middleware/validate.middleware.js";
+import { authenticate } from "../middleware/auth.middleware.js";
 
 import {
   registerSchema,
@@ -24,17 +26,12 @@ router.get("/", (_req, res) => {
 });
 
 // Customer registration
-router.post(
-  "/register",
-  validate(registerSchema),
-  register
-);
+router.post("/register", validate(registerSchema), register);
 
 // Customer login
-router.post(
-  "/login",
-  validate(loginSchema),
-  login
-);
+router.post("/login", validate(loginSchema), login);
+
+// Protected logged-in user profile
+router.get("/me", authenticate, getMe);
 
 export default router;

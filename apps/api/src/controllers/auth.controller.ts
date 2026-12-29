@@ -11,6 +11,7 @@ import {
   ConflictError,
   UnauthorizedError,
   ForbiddenError,
+  NotFoundError,
 } from "../utils/api-error.js";
 
 import { sendSuccess } from "../utils/api-response.js";
@@ -33,11 +34,7 @@ export const register: RequestHandler = async (
     });
 
     if (existingUser) {
-      next(
-        new ConflictError(
-          "Email or phone number is already registered"
-        )
-      );
+      next(new ConflictError("Email or phone number is already registered"));
       return;
     }
 
@@ -65,11 +62,7 @@ export const register: RequestHandler = async (
       "code" in error &&
       error.code === 11000
     ) {
-      next(
-        new ConflictError(
-          "Email or phone number is already registered"
-        )
-      );
+      next(new ConflictError("Email or phone number is already registered"));
       return;
     }
 
@@ -86,31 +79,23 @@ export const login: RequestHandler = async (
   try {
     const input = req.body as LoginInput;
 
-    // Explicitly include the password hash.
     const user = await User.findOne({
       email: input.email,
     }).select("+password");
 
-    // Use the same error for unknown email and wrong password.
     if (!user || !(await user.comparePassword(input.password))) {
-      next(
-        new UnauthorizedError("Invalid email or password")
-      );
+      next(new UnauthorizedError("Invalid email or password"));
       return;
     }
 
     if (user.status !== "active") {
-      next(
-        new ForbiddenError("Your account is not active")
-      );
+      next(new ForbiddenError("Your account is not active"));
       return;
     }
 
-    // Update last login time.
     user.lastLoginAt = new Date();
     await user.save();
 
-    // Generate access token using the database role.
     const accessToken = generateAccessToken({
       userId: user._id.toString(),
       role: user.role,
@@ -129,6 +114,50 @@ export const login: RequestHandler = async (
           role: user.role,
           status: user.status,
           isEmailVerified: user.isEmailVerified,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET LOGGED-IN USER PROFILE
+export const getMe: RequestHandler = async (
+  req,
+  res,
+  next
+): Promise<void> => {
+  try {
+    if (!req.user?.userId) {
+      next(new UnauthorizedError("Authentication required"));
+      return;
+    }
+
+    const user = await User.findById(req.user.userId);
+
+    if (!user) {
+      next(new NotFoundError("User profile not found"));
+      return;
+    }
+
+    if (user.status !== "active") {
+      next(new ForbiddenError("Your account is not active"));
+      return;
+    }
+
+    sendSuccess(res, {
+      message: "Profile retrieved successfully",
+      data: {
+        user: {
+          id: user._id.toString(),
+          fullName: user.fullName,
+          email: user.email,
+          phone: user.phone,
+          role: user.role,
+          status: user.status,
+          isEmailVerified: user.isEmailVerified,
+          lastLoginAt: user.lastLoginAt ?? null,
         },
       },
     });
