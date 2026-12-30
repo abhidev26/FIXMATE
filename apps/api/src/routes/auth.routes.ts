@@ -5,6 +5,8 @@ import {
   register,
   login,
   getMe,
+  refresh,
+  logout,
 } from "../controllers/auth.controller.js";
 
 import { validate } from "../middleware/validate.middleware.js";
@@ -30,6 +32,12 @@ router.post("/register", validate(registerSchema), register);
 
 // Customer login
 router.post("/login", validate(loginSchema), login);
+
+// Refresh access and refresh tokens
+router.post("/refresh", refresh);
+
+// Logout and revoke refresh session
+router.post("/logout", logout);
 
 // Protected logged-in user profile
 router.get("/me", authenticate, getMe);
