@@ -27,7 +27,7 @@ import {
 
 import { hashToken } from "../utils/token.js";
 
-// Helper: calculate JWT expiration date.
+// Calculate JWT expiration date.
 const getTokenExpiry = (token: string): Date => {
   const decoded = jwt.decode(token);
 
@@ -42,8 +42,10 @@ const getTokenExpiry = (token: string): Date => {
   return new Date(decoded.exp * 1000);
 };
 
-// Helper: revoke all active sessions for a user.
-const revokeAllUserSessions = async (userId: string): Promise<void> => {
+// Revoke all active sessions for a user.
+const revokeAllUserSessions = async (
+  userId: string
+): Promise<void> => {
   await Session.updateMany(
     {
       userId,
@@ -74,7 +76,11 @@ export const register: RequestHandler = async (
     });
 
     if (existingUser) {
-      next(new ConflictError("Email or phone number is already registered"));
+      next(
+        new ConflictError(
+          "Email or phone number is already registered"
+        )
+      );
       return;
     }
 
@@ -102,7 +108,11 @@ export const register: RequestHandler = async (
       "code" in error &&
       error.code === 11000
     ) {
-      next(new ConflictError("Email or phone number is already registered"));
+      next(
+        new ConflictError(
+          "Email or phone number is already registered"
+        )
+      );
       return;
     }
 
@@ -123,7 +133,10 @@ export const login: RequestHandler = async (
       email: input.email,
     }).select("+password");
 
-    if (!user || !(await user.comparePassword(input.password))) {
+    if (
+      !user ||
+      !(await user.comparePassword(input.password))
+    ) {
       next(new UnauthorizedError("Invalid email or password"));
       return;
     }
@@ -201,7 +214,11 @@ export const refresh: RequestHandler = async (
         error instanceof jwt.TokenExpiredError ||
         error instanceof jwt.JsonWebTokenError
       ) {
-        next(new UnauthorizedError("Invalid or expired refresh token"));
+        next(
+          new UnauthorizedError(
+            "Invalid or expired refresh token"
+          )
+        );
         return;
       }
 
@@ -228,21 +245,45 @@ export const refresh: RequestHandler = async (
       return;
     }
 
-    // Reuse detection: a previously revoked token was submitted.
+    // Handle previously revoked sessions.
     if (session.revokedAt) {
-      await revokeAllUserSessions(payload.userId);
+      // A replacement means the old token was already rotated.
+      if (session.replacedByTokenHash) {
+        await revokeAllUserSessions(payload.userId);
 
-      next(new UnauthorizedError("Refresh token reuse detected. Please log in again."));
+        next(
+          new UnauthorizedError(
+            "Refresh token reuse detected. Please log in again."
+          )
+        );
+        return;
+      }
+
+      // No replacement means the session was logged out or revoked.
+      next(
+        new UnauthorizedError(
+          "Refresh session has been revoked"
+        )
+      );
       return;
     }
 
     if (session.expiresAt.getTime() <= Date.now()) {
       await Session.updateOne(
-        { _id: session._id, revokedAt: null },
-        { $set: { revokedAt: new Date() } }
+        {
+          _id: session._id,
+          revokedAt: null,
+        },
+        {
+          $set: {
+            revokedAt: new Date(),
+          },
+        }
       );
 
-      next(new UnauthorizedError("Refresh session has expired"));
+      next(
+        new UnauthorizedError("Refresh session has expired")
+      );
       return;
     }
 
@@ -255,12 +296,14 @@ export const refresh: RequestHandler = async (
 
     if (!user) {
       await revokeAllUserSessions(payload.userId);
+
       next(new NotFoundError("User profile not found"));
       return;
     }
 
     if (user.status !== "active") {
       await revokeAllUserSessions(payload.userId);
+
       next(new ForbiddenError("Your account is not active"));
       return;
     }
@@ -283,7 +326,11 @@ export const refresh: RequestHandler = async (
     if (consumedSession.modifiedCount !== 1) {
       await revokeAllUserSessions(payload.userId);
 
-      next(new UnauthorizedError("Refresh token is no longer valid"));
+      next(
+        new UnauthorizedError(
+          "Refresh token is no longer valid"
+        )
+      );
       return;
     }
 
@@ -305,8 +352,11 @@ export const refresh: RequestHandler = async (
       ipAddress: req.ip || undefined,
     });
 
+    // Link the old session to its replacement.
     await Session.updateOne(
-      { _id: session._id },
+      {
+        _id: session._id,
+      },
       {
         $set: {
           replacedByTokenHash: newRefreshTokenHash,
