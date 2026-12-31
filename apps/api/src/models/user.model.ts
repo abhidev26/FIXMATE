@@ -15,6 +15,10 @@ export interface IUser {
   status: UserStatus;
   isEmailVerified: boolean;
   lastLoginAt?: Date;
+
+  createdAt: Date;
+  updatedAt: Date;
+
   comparePassword(candidatePassword: string): Promise<boolean>;
 }
 
